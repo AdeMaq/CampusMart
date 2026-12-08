@@ -1,0 +1,41 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+publish/
+
+# Visual Studio and other editors
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+
+# Logs and test results
+*.log
+[Tt]est[Rr]esults/
+coverage/
+
+# Secrets and local settings
+.env
+.env.*
+secrets.json
+appsettings.Local.json
+appsettings.Production.json
+*.pfx
+
+# Local databases
+*.mdf
+*.ldf
+*.ndf
+
+# Files uploaded while the server runs
+Server/wwwroot/images/
+
+# Personal documents
+*.pdf
+
+# Operating system files
+Thumbs.db
+.DS_Store

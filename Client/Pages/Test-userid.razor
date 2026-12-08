@@ -1,0 +1,51 @@
+﻿@page "/userid-test"
+@inject ILocalStorageService LocalStorage
+@using Blazored.LocalStorage
+
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>UserId Test Page</h3>
+
+<p><strong>Stored UserId:</strong> @userIdDisplay</p>
+<p><strong>Server Response:</strong> @serverMessage</p>
+
+<button class="btn btn-primary" @onclick="CheckUserId">Check UserId</button>
+
+@code {
+    string userIdDisplay = "Not loaded yet";
+    string serverMessage = "N/A";
+
+    private async Task CheckUserId()
+    {
+        var userId = await LocalStorage.GetItemAsync<int>("userId");
+
+        if (userId != 0)
+        {
+            userIdDisplay = userId.ToString();
+
+            try
+            {
+                var response = await Http.GetAsync($"api/auth/test-userid?userId={userId}");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    serverMessage = await response.Content.ReadAsStringAsync();
+                }
+                else
+                {
+                    serverMessage = $"❌ Server error: {response.StatusCode}";
+                }
+            }
+            catch (Exception ex)
+            {
+                serverMessage = $"❌ Exception: {ex.Message}";
+            }
+        }
+        else
+        {
+            userIdDisplay = "❌ UserId not found in localStorage";
+            serverMessage = "No request made.";
+        }
+    }
+}

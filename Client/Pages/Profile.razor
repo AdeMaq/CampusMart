@@ -1,0 +1,83 @@
+﻿@page "/profile"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject HttpClient Http
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+
+<h3>User Profile</h3>
+
+@if (isLoading)
+{
+    <p>Loading your profile...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="text-danger">@errorMessage</p>
+}
+else if (user is not null)
+{
+    <div class="card p-3" style="max-width: 400px;">
+        <p><strong>Username:</strong> @user.Username</p>
+        <p><strong>Email:</strong> @user.Email</p>
+    </div>
+}
+
+@code {
+    private UserDto? user;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var token = await LocalStorage.GetItemAsync<string>("authToken");
+
+            Console.WriteLine($"Token from local storage: {token}");
+
+            if (string.IsNullOrEmpty(token))
+            {
+                errorMessage = "You are not logged in.";
+                return;
+            }
+
+            var request = new HttpRequestMessage(HttpMethod.Get, "api/User/profile");
+            
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            Console.WriteLine("Authorization Header: " + request.Headers.Authorization?.ToString());
+
+
+            System.Diagnostics.Debug.WriteLine("Token: " + token);
+
+
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                user = await response.Content.ReadFromJsonAsync<UserDto>();
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                errorMessage = "Session expired. Please log in again.";
+            }
+            else
+            {
+                errorMessage = $"Error loading profile: {response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unexpected error: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    public class UserDto
+    {
+        public string? Username { get; set; }
+        public string? Email { get; set; }
+    }
+}

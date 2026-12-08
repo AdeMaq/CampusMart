@@ -1,0 +1,228 @@
+﻿@* 
+@page "/login"
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>Login</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+
+<EditForm Model="loginModel" OnValidSubmit="HandleLogin">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <InputText @bind-Value="loginModel.Email" class="form-control" placeholder="Email" />
+    <ValidationMessage For="@(() => loginModel.Email)" />
+
+    <InputText @bind-Value="loginModel.Password" type="password" class="form-control" placeholder="Password" />
+    <ValidationMessage For="@(() => loginModel.Password)" />
+
+    <button type="submit" class="btn btn-primary">Login</button>
+</EditForm>
+
+@using System.Net
+
+@code {
+    private UserLoginDto loginModel = new();
+    private string? errorMessage;
+
+    public class UserLoginResult
+    {
+        public int UserId { get; set; }
+    }
+
+
+    private async Task HandleLogin()
+    {
+        var response = await Http.PostAsJsonAsync("api/auth/login", loginModel);
+        try
+        {
+            if (response.IsSuccessStatusCode)
+            {
+
+                //var result = await response.Content.ReadFromJsonAsync<UserLoginResult>();
+       // await LocalStorage.SetItemAsync("userId", result.UserId); // 🟢 store user ID
+
+                //var result = await response.Content.ReadFromJsonAsync<TokenResponse>();
+                //  await LocalStorage.SetItemAsync("authToken", result.Token);
+
+                var result = await response.Content.ReadFromJsonAsync<UserLoginResult>();
+                await LocalStorage.SetItemAsync("userId", result.UserId); // 🟢 store user ID
+
+              
+                Navigation.NavigateTo("/"); // Or home/dashboard
+            }
+            else if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                errorMessage = "Invalid email or password.";
+            }
+            else if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                errorMessage = "User not found. Redirecting to SignUp...";
+                // await Task.Delay(2000);
+                Navigation.NavigateTo("/signup");
+            }
+            else
+            {
+                errorMessage = "Login failed. Please check your credentials.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"An error occurred: {ex.Message}";
+        }
+    }
+
+
+    public class TokenResponse
+    {
+        public string Token { get; set; }
+    }
+}
+ *@
+@page "/login"
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<style>
+    .login-container {
+        max-width: 400px;
+        margin: 80px auto;
+        background-color: #fff;
+        padding: 2rem;
+        border-radius: 16px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        border: 1px solid #ffe0b3;
+    }
+
+    .login-header {
+        text-align: center;
+        color: #ff8c00;
+        margin-bottom: 1.5rem;
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+
+    .form-control {
+        margin-bottom: 1rem;
+        padding: 0.7rem;
+        border: 1px solid #ffd699;
+        border-radius: 10px;
+        font-size: 1rem;
+    }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #ffb84d;
+            box-shadow: 0 0 5px rgba(255, 165, 0, 0.4);
+        }
+
+    .btn-primary {
+        background-color: #ff8c00;
+        border: none;
+        width: 100%;
+        padding: 0.7rem;
+        font-size: 1rem;
+        font-weight: bold;
+        color: white;
+        border-radius: 10px;
+        transition: background-color 0.3s ease;
+    }
+
+        .btn-primary:hover {
+            background-color: #ff7700;
+        }
+
+    .alert-danger {
+        margin-bottom: 1rem;
+        background-color: #ffe6e6;
+        color: #cc0000;
+        padding: 0.8rem;
+        border-radius: 8px;
+        border: 1px solid #ffb3b3;
+    }
+</style>
+
+<div class="login-container">
+    <div class="login-header">Campus Mart</div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+
+    <EditForm Model="loginModel" OnValidSubmit="HandleLogin">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <InputText @bind-Value="loginModel.Email" class="form-control" placeholder="Email" />
+        <ValidationMessage For="@(() => loginModel.Email)" />
+
+        <InputText @bind-Value="loginModel.Password" type="password" class="form-control" placeholder="Password" />
+        <ValidationMessage For="@(() => loginModel.Password)" />
+
+
+        <button type="submit" class="btn btn-primary">Login</button>
+        <div style="text-align: center; margin-top: 1rem;">
+            <span>Don't have an account?</span>
+            <a href="/signup" style="color: #ff8c00; font-weight: bold; text-decoration: none; margin-left: 5px;">
+                Sign Up
+            </a>
+        </div>
+    </EditForm>
+</div>
+
+@using System.Net
+
+@code {
+    private UserLoginDto loginModel = new();
+    private string? errorMessage;
+
+    public class UserLoginResult
+    {
+        public int UserId { get; set; }
+    }
+
+    private async Task HandleLogin()
+    {
+        var response = await Http.PostAsJsonAsync("api/auth/login", loginModel);
+        try
+        {
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<UserLoginResult>();
+                await LocalStorage.SetItemAsync("userId", result.UserId);
+                Navigation.NavigateTo("/");
+            }
+            else if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                errorMessage = "Invalid email or password.";
+            }
+            else if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                errorMessage = "User not found. Redirecting to SignUp...";
+                Navigation.NavigateTo("/signup");
+            }
+            else
+            {
+                errorMessage = "Login failed. Please check your credentials.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"An error occurred: {ex.Message}";
+        }
+    }
+
+    public class TokenResponse
+    {
+        public string Token { get; set; }
+    }
+}
